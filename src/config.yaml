@@ -1,0 +1,24 @@
+# Configuración global del Transcriptor Local
+
+audio:
+  sample_rate: 16000          # Tasa de muestreo requerida por Silero VAD y Whisper (16 kHz)
+  channels: 1                 # Audio mono procesado
+  chunk_duration_ms: 30       # Duración de ventana de VAD en ms
+  frame_size: 512             # Muestras por ventana para Silero VAD (512 muestras = 32ms a 16kHz)
+  ring_buffer_seconds: 5      # Capacidad del buffer circular de audio en segundos
+
+vad:
+  threshold: 0.5              # Umbral de probabilidad de voz de Silero VAD
+  min_speech_duration_ms: 250 # Duración mínima de habla para considerar un bloque
+  min_silence_duration_ms: 400 # Duración de silencio necesaria para emitir chunk
+  max_speech_duration_s: 30   # Máximo fragmento de voz acumulado antes de enviar a inferencia
+  device: "cpu"               # Silero VAD debe ejecutarse estrictamente en CPU
+
+stt:
+  model_size: "large-v3-turbo" # Modelo por defecto para equilibrio entre velocidad y precisión
+  device: "cuda"              # Inferencia en GPU NVIDIA
+  compute_type: "int8_float16" # Cuantificación para reducir uso de VRAM a ~3.5 GB
+  language: "es"              # Idioma predeterminado (o null para autodetectar)
+
+logging:
+  level: "INFO"

@@ -1,0 +1,21 @@
+# Entorno virtual y paquetes de Python
+.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.pytest_cache/
+
+# Modelos y caches locales
+models/
+.cache/
+
+# Configuración local e IDEs
+.vscode/
+.idea/
+*.log
+
+# Distribución
+build/
+dist/
+*.egg-info/
