@@ -23,3 +23,16 @@ uv sync
 # 2. Ejecutar el transcriptor
 uv run python src/main.py
 ```
+
+Para detenerlo: **`Ctrl + C`** — el archivo `.md` queda guardado automáticamente.
+
+---
+
+## Documentación del Proyecto
+
+| Documento | Descripción |
+|-----------|-------------|
+| [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | Pipeline, patrones de diseño y restricciones de hardware |
+| [`docs/CONTRIBUTING.md`](docs/CONTRIBUTING.md) | Reglas de código, estrategia de ramas y formato de commits |
+| [`docs/ROADMAP.md`](docs/ROADMAP.md) | Trabajo completado, plan de diarización y backlog futuro |
+
