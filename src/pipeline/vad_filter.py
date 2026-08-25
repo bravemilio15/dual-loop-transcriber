@@ -31,7 +31,8 @@ class VADFilter:
             repo_or_dir="snakers4/silero-vad",
             model="silero_vad",
             force_reload=False,
-            onnx=False
+            onnx=False,
+            trust_repo=True
         )
         self.model.to("cpu")
         self.model.eval()
@@ -56,10 +57,27 @@ class VADFilter:
                 frame = self.audio_buffer[:self.frame_size]
                 self.audio_buffer = self.audio_buffer[self.frame_size:]
 
-                tensor_frame = torch.from_numpy(frame).unsqueeze(0).to("cpu")
+                # Ganancia adaptativa: amplificar señal débil para que Silero VAD funcione bien
+                rms = float(np.sqrt(np.mean(frame ** 2)))
+                if rms > 1e-6:  # Evitar división por cero en silencio total
+                    target_rms = 0.1  # RMS objetivo donde VAD funciona de forma óptima
+                    gain = min(target_rms / rms, 20.0)  # Ganancia máx x20 para no saturar
+                    frame_amplified = np.clip(frame * gain, -1.0, 1.0)
+                else:
+                    frame_amplified = frame
+
+                tensor_frame = torch.from_numpy(frame_amplified).unsqueeze(0).to("cpu")
 
                 with torch.no_grad():
                     speech_prob = self.model(tensor_frame, self.sample_rate).item()
+
+                # Reporte periódico de nivel de audio y probabilidad VAD (cada ~5 segundos)
+                if not hasattr(self, "_frame_count"):
+                    self._frame_count = 0
+                self._frame_count += 1
+
+                if self._frame_count % 150 == 0:
+                    logger.info(f"Nivel de Audio (RMS): {rms:.4f} | Ganancia: {gain if rms > 1e-6 else 1.0:.1f}x | VAD: {speech_prob:.2f}")
 
                 if speech_prob >= self.threshold:
                     self.speech_chunks.append(frame)

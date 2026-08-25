@@ -4,6 +4,9 @@ import signal
 import sys
 import yaml
 
+# Asegurar que el directorio raíz del proyecto esté en sys.path
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
+
 from src.audio import create_audio_capture
 from src.pipeline import VADFilter, STTEngine
 from src.utils.logger import setup_logger

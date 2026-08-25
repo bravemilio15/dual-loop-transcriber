@@ -2,6 +2,10 @@ from abc import ABC, abstractmethod
 import numpy as np
 import asyncio
 
+import numpy as np
+import math
+from scipy.signal import resample_poly
+
 class BaseAudioCapture(ABC):
     """Interfaz abstracta para la captura de audio en directo."""
 
@@ -23,35 +27,40 @@ class BaseAudioCapture(ABC):
     def normalize_and_resample(
         audio_data: np.ndarray, 
         original_sample_rate: int, 
-        target_sample_rate: int = 16000
+        target_sample_rate: int = 16000,
+        num_channels: int = 1
     ) -> np.ndarray:
         """
-        Función pura (DRY) que convierte audio int16/float32 stereo/mono
-        a un array unidimensional (mono) float32 normalizado a 16 kHz.
+        Función pura (DRY) que convierte audio int16/float32 stereo/multicanal
+        a un array unidimensional (mono) float32 normalizado a 16 kHz [-1.0, 1.0].
         """
         if audio_data.size == 0:
             return np.array([], dtype=np.float32)
 
-        # Convertir estéreo a mono mediante promediado de canales
+        # 1. Si el audio viene en 1D pero el stream es multicanal, remodelar a 2D (muestras, canales)
+        if audio_data.ndim == 1 and num_channels > 1:
+            if audio_data.size % num_channels == 0:
+                audio_data = audio_data.reshape(-1, num_channels)
+
+        # 2. Normalizar valores int16/int32 a float32 en rango [-1.0, 1.0] INMEDIATAMENTE
+        if audio_data.dtype == np.int16:
+            audio_data = audio_data.astype(np.float32) / 32768.0
+        elif audio_data.dtype == np.int32:
+            audio_data = audio_data.astype(np.float32) / 2147483648.0
+        else:
+            audio_data = audio_data.astype(np.float32)
+
+        # 3. Convertir estéreo/multicanal a mono mediante promediado de canales
         if audio_data.ndim > 1 and audio_data.shape[1] > 1:
             audio_data = audio_data.mean(axis=1)
         elif audio_data.ndim > 1:
             audio_data = audio_data.flatten()
 
-        # Normalizar a rango [-1.0, 1.0] si es entero
-        if audio_data.dtype == np.int16:
-            audio_data = audio_data.astype(np.float32) / 32768.0
-        elif audio_data.dtype == np.int32:
-            audio_data = audio_data.astype(np.float32) / 2147483648.0
-
-        # Re-muestreo a 16 kHz si la tasa original difiere
-        if original_sample_rate != target_sample_rate:
-            num_target_samples = int(len(audio_data) * target_sample_rate / original_sample_rate)
-            if num_target_samples > 0:
-                audio_data = np.interp(
-                    np.linspace(0, len(audio_data), num_target_samples, endpoint=False),
-                    np.arange(len(audio_data)),
-                    audio_data
-                ).astype(np.float32)
+        # 4. Re-muestreo filtrado con anti-aliasing (scipy.signal.resample_poly)
+        if original_sample_rate != target_sample_rate and len(audio_data) > 0:
+            gcd = math.gcd(original_sample_rate, target_sample_rate)
+            up = target_sample_rate // gcd
+            down = original_sample_rate // gcd
+            audio_data = resample_poly(audio_data, up, down).astype(np.float32)
 
         return audio_data.astype(np.float32)

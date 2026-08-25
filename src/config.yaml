@@ -8,7 +8,7 @@ audio:
   ring_buffer_seconds: 5      # Capacidad del buffer circular de audio en segundos
 
 vad:
-  threshold: 0.5              # Umbral de probabilidad de voz de Silero VAD
+  threshold: 0.35             # Umbral de probabilidad de voz de Silero VAD (bajado para señales débiles)
   min_speech_duration_ms: 250 # Duración mínima de habla para considerar un bloque
   min_silence_duration_ms: 400 # Duración de silencio necesaria para emitir chunk
   max_speech_duration_s: 30   # Máximo fragmento de voz acumulado antes de enviar a inferencia

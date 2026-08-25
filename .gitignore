@@ -19,3 +19,6 @@ models/
 build/
 dist/
 *.egg-info/
+
+# Archivos de transcripción generados
+transcripciones/
