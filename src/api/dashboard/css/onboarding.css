@@ -1,0 +1,626 @@
+/* ==========================================================================
+   Apple & Tesla Onboarding Experience (4 Pantallas con Animaciones Sutiles)
+   ========================================================================== */
+
+.onboarding-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 500;
+    background: var(--bg-canvas);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    padding: 20px 14px;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    opacity: 1;
+    visibility: visible;
+    transition: opacity 0.4s var(--ease-spring), visibility 0.4s;
+    backdrop-filter: blur(36px) saturate(200%);
+    -webkit-backdrop-filter: blur(36px) saturate(200%);
+}
+
+.onboarding-overlay.hidden {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+}
+
+/* Fondo de luz ambiental para onboarding */
+.onboarding-overlay::before {
+    content: "";
+    position: fixed;
+    width: 600px;
+    height: 600px;
+    background: radial-gradient(circle, var(--accent-glow) 0%, transparent 65%);
+    opacity: 0.12;
+    filter: blur(90px);
+    pointer-events: none;
+    z-index: 0;
+    animation: ambientFloat 8s infinite alternate ease-in-out;
+}
+
+@keyframes ambientFloat {
+    0% { transform: translate(-30px, -20px) scale(0.95); }
+    100% { transform: translate(30px, 20px) scale(1.05); }
+}
+
+/* Tarjeta Principal de Onboarding */
+.onboarding-card {
+    position: relative;
+    z-index: 10;
+    background: var(--bg-glass-card);
+    backdrop-filter: blur(32px);
+    -webkit-backdrop-filter: blur(32px);
+    border: 1px solid var(--border-glass-strong);
+    border-radius: var(--radius-xl);
+    box-shadow: var(--shadow-float);
+    width: 100%;
+    max-width: 560px;
+    margin: auto 0;
+    padding: 32px 36px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    box-sizing: border-box;
+}
+
+/* Indicador de Pasos Tipo Píldora (Apple Style) */
+.step-indicator-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 20px;
+}
+
+.step-dot {
+    width: 24px;
+    height: 4px;
+    border-radius: var(--radius-pill);
+    background: var(--border-glass);
+    transition: all 0.3s var(--ease-spring);
+}
+
+.step-dot.active {
+    background: var(--accent-gradient);
+    width: 36px;
+    box-shadow: 0 0 10px var(--accent-glow);
+}
+
+.step-dot.completed {
+    background: var(--state-emerald);
+}
+
+/* Vistas de Pantalla */
+.step-view {
+    display: none;
+    width: 100%;
+    flex-direction: column;
+    align-items: center;
+    animation: stepEnter 0.4s var(--ease-spring) forwards;
+}
+
+.step-view.active {
+    display: flex;
+}
+
+@keyframes stepEnter {
+    from {
+        opacity: 0;
+        transform: translateY(14px) scale(0.98);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+/* Cabecera del Paso */
+.step-header {
+    margin-bottom: 16px;
+}
+
+.step-badge {
+    font-size: 0.68rem;
+    font-weight: 700;
+    font-family: var(--font-mono);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--accent-glow);
+    background: rgba(99, 102, 241, 0.12);
+    border: 1px solid rgba(99, 102, 241, 0.25);
+    padding: 3px 10px;
+    border-radius: var(--radius-pill);
+    margin-bottom: 8px;
+    display: inline-block;
+}
+
+.step-title {
+    font-size: 1.35rem;
+    font-weight: 700;
+    letter-spacing: -0.025em;
+    color: var(--text-primary);
+    margin-bottom: 4px;
+}
+
+.step-desc {
+    font-size: 0.82rem;
+    color: var(--text-secondary);
+    max-width: 400px;
+    line-height: 1.45;
+}
+
+/* ==========================================================================
+   Icono Central Dinámico con Estados (Rojo+X / Naranja+Spin / Verde+Ondas)
+   ========================================================================== */
+
+.dynamic-orb-container {
+    position: relative;
+    width: 100px;
+    height: 100px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 8px 0 14px 0;
+}
+
+.dynamic-orb {
+    width: 82px;
+    height: 82px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    transition: all 0.35s var(--ease-spring);
+    border: 2px solid transparent;
+}
+
+/* Estado 1: Inactivo / Sin Detección (Rojo + X) */
+.dynamic-orb.state-error {
+    background: rgba(244, 63, 94, 0.1);
+    border-color: rgba(244, 63, 94, 0.4);
+    color: var(--state-rose);
+    box-shadow: var(--state-rose-glow);
+}
+
+/* Estado 2: Conectando / Cargando (Naranja + Pulso) */
+.dynamic-orb.state-loading {
+    background: rgba(245, 158, 11, 0.12);
+    border-color: rgba(245, 158, 11, 0.4);
+    color: var(--state-amber);
+    box-shadow: var(--state-amber-glow);
+    animation: loadingPulse 1.6s infinite ease-in-out;
+}
+
+@keyframes loadingPulse {
+    0%, 100% { transform: scale(1); opacity: 1; }
+    50% { transform: scale(0.95); opacity: 0.75; }
+}
+
+/* Estado 3: Activo / Detectando Señal (Verde + Aura Radiante) */
+.dynamic-orb.state-active {
+    background: rgba(16, 185, 129, 0.14);
+    border-color: rgba(16, 185, 129, 0.5);
+    color: var(--state-emerald);
+    box-shadow: 0 0 28px rgba(16, 185, 129, 0.55), inset 0 0 16px rgba(16, 185, 129, 0.2);
+    transform: scale(1.04);
+}
+
+.orb-main-icon {
+    width: 40px;
+    height: 40px;
+    fill: none !important;
+    stroke: currentColor !important;
+    stroke-width: 2.2px !important;
+    stroke-linecap: round !important;
+    stroke-linejoin: round !important;
+    transition: transform 0.25s var(--ease-spring);
+    filter: drop-shadow(0 2px 8px currentColor);
+}
+
+/* Insignia pequeña de Estado (X roja, Spinner naranja o Check verde) */
+.orb-badge-indicator {
+    position: absolute;
+    bottom: -2px;
+    right: -2px;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 2px solid var(--bg-canvas);
+    box-shadow: var(--shadow-subtle);
+    transition: all 0.25s var(--ease-spring);
+}
+
+.dynamic-orb.state-error .orb-badge-indicator {
+    background: var(--state-rose);
+    color: #ffffff;
+    box-shadow: 0 0 10px rgba(244, 63, 94, 0.5);
+}
+
+.dynamic-orb.state-loading .orb-badge-indicator {
+    background: var(--state-amber);
+    color: #000000;
+    box-shadow: 0 0 10px rgba(245, 158, 11, 0.5);
+}
+
+.dynamic-orb.state-active .orb-badge-indicator {
+    background: var(--state-emerald);
+    color: #ffffff;
+    box-shadow: 0 0 12px rgba(16, 185, 129, 0.6);
+}
+
+.orb-badge-indicator svg {
+    width: 12px;
+    height: 12px;
+    stroke-width: 2.8;
+    stroke: currentColor;
+    fill: none;
+}
+
+.badge-spinner {
+    animation: orbSpin 1s linear infinite;
+}
+
+@keyframes orbSpin {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+}
+
+/* ==========================================================================
+   Visualizador de Ondas de Audio Reactivas (Tesla Acoustic Waves)
+   ========================================================================== */
+
+.audio-waveform-bars {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    height: 26px;
+    margin-bottom: 14px;
+}
+
+.wave-bar {
+    width: 4px;
+    height: 6px;
+    border-radius: 3px;
+    background: var(--text-tertiary);
+    opacity: 0.4;
+    transition: height 0.08s ease-out, background-color 0.2s, opacity 0.2s, box-shadow 0.2s;
+}
+
+.audio-waveform-bars.active .wave-bar {
+    background: var(--state-emerald);
+    opacity: 1;
+    box-shadow: 0 0 8px rgba(16, 185, 129, 0.6);
+}
+
+/* Controles de Configuración Táctil */
+.setup-controls-box {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-bottom: 16px;
+}
+
+.setup-field {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    text-align: left;
+}
+
+.setup-label {
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: var(--text-secondary);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.setup-label span.value-indicator {
+    font-family: var(--font-mono);
+    color: var(--accent-glow);
+    font-size: 0.70rem;
+}
+
+.setup-select-wrap {
+    position: relative;
+    background: var(--bg-glass-pill);
+    border: 1px solid var(--border-glass);
+    border-radius: var(--radius-md);
+    padding: 8px 12px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    transition: all 0.2s var(--ease-spring);
+}
+
+.setup-select-wrap:focus-within {
+    border-color: var(--border-glass-active);
+    background: var(--bg-glass-card-hover);
+    box-shadow: 0 0 14px rgba(99, 102, 241, 0.2);
+}
+
+.setup-select-wrap svg {
+    width: 15px;
+    height: 15px;
+    stroke: var(--text-tertiary);
+    stroke-width: 2;
+    fill: none;
+    flex-shrink: 0;
+}
+
+.setup-select-wrap select {
+    width: 100%;
+    background: transparent;
+    border: none;
+    color: var(--text-primary);
+    font-family: var(--font-sans);
+    font-size: 0.82rem;
+    font-weight: 500;
+    outline: none;
+    cursor: pointer;
+}
+
+.setup-select-wrap select option {
+    background: var(--bg-canvas);
+    color: var(--text-primary);
+}
+
+/* Slider de Sensibilidad Minimalista */
+.sensitivity-slider {
+    width: 100%;
+    height: 6px;
+    border-radius: 3px;
+    background: rgba(255, 255, 255, 0.1);
+    outline: none;
+    -webkit-appearance: none;
+    appearance: none;
+    cursor: pointer;
+    transition: background 0.2s;
+}
+
+[data-theme="light"] .sensitivity-slider {
+    background: rgba(0, 0, 0, 0.12);
+}
+
+.sensitivity-slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: #ffffff;
+    border: 2px solid var(--accent-glow);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+    cursor: pointer;
+    transition: transform 0.15s var(--ease-spring);
+}
+
+.sensitivity-slider::-webkit-slider-thumb:hover {
+    transform: scale(1.15);
+}
+
+.slider-hints {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.66rem;
+    color: var(--text-tertiary);
+    font-family: var(--font-mono);
+    margin-top: 2px;
+}
+
+/* Caja de Transcripción Efímera de Prueba */
+.ephemeral-test-box {
+    width: 100%;
+    background: var(--bg-glass-pill);
+    border: 1px dashed var(--border-glass-strong);
+    border-radius: var(--radius-md);
+    padding: 10px 14px;
+    min-height: 48px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.82rem;
+    line-height: 1.4;
+    color: var(--text-secondary);
+    text-align: center;
+    margin-bottom: 16px;
+    transition: all 0.2s var(--ease-spring);
+    word-break: break-word;
+}
+
+.ephemeral-test-box.has-speech {
+    color: var(--text-primary);
+    border-style: solid;
+    border-color: rgba(16, 185, 129, 0.4);
+    background: rgba(16, 185, 129, 0.05);
+}
+
+/* Botonera de Acción de Onboarding */
+.onboarding-btn-row {
+    width: 100%;
+    display: flex;
+    gap: 10px;
+}
+
+.onboarding-btn-row .btn-apple {
+    flex: 1;
+    padding: 10px 18px;
+    justify-content: center;
+    font-size: 0.84rem;
+    min-height: 42px;
+}
+
+/* ==========================================================================
+   Pantalla 3: Confirmación y Resumen
+   ========================================================================== */
+
+.confirm-icon-box {
+    width: 72px;
+    height: 72px;
+    border-radius: 50%;
+    background: rgba(16, 185, 129, 0.12);
+    border: 2px solid var(--state-emerald);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--state-emerald);
+    box-shadow: 0 0 32px rgba(16, 185, 129, 0.4);
+    margin: 6px 0 16px 0;
+}
+
+.confirm-icon-box svg {
+    width: 32px;
+    height: 32px;
+    stroke: currentColor;
+    stroke-width: 2.8;
+    fill: none;
+    stroke-dasharray: 50;
+    stroke-dashoffset: 50;
+    animation: drawCheck 0.6s var(--ease-spring) 0.1s forwards;
+}
+
+@keyframes drawCheck {
+    to { stroke-dashoffset: 0; }
+}
+
+.device-summary-card {
+    width: 100%;
+    background: var(--bg-glass-pill);
+    border: 1px solid var(--border-glass);
+    border-radius: var(--radius-md);
+    padding: 12px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 20px;
+    text-align: left;
+}
+
+.summary-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 0.78rem;
+    gap: 8px;
+}
+
+.summary-item .label-group {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--text-tertiary);
+    flex-shrink: 0;
+}
+
+.summary-item .label-group svg {
+    width: 13px;
+    height: 13px;
+    stroke: currentColor;
+    stroke-width: 2;
+    fill: none;
+}
+
+.summary-item .val-name {
+    color: var(--text-primary);
+    font-weight: 600;
+    max-width: 200px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    text-align: right;
+}
+
+/* ==========================================================================
+   RESPONSIVE DESIGN (Móviles, Tablets y Pantallas Pequeñas de Altura)
+   ========================================================================== */
+
+@media (max-width: 600px) {
+    .onboarding-overlay {
+        padding: 12px 10px;
+    }
+    .onboarding-card {
+        padding: 22px 18px;
+        border-radius: var(--radius-lg);
+    }
+    .step-title {
+        font-size: 1.15rem;
+    }
+    .step-desc {
+        font-size: 0.76rem;
+    }
+    .dynamic-orb-container {
+        width: 80px;
+        height: 80px;
+        margin: 4px 0 10px 0;
+    }
+    .dynamic-orb {
+        width: 68px;
+        height: 68px;
+    }
+    .orb-main-icon {
+        width: 30px;
+        height: 30px;
+    }
+    .orb-badge-indicator {
+        width: 20px;
+        height: 20px;
+    }
+    .orb-badge-indicator svg {
+        width: 10px;
+        height: 10px;
+    }
+    .audio-waveform-bars {
+        height: 20px;
+        margin-bottom: 10px;
+    }
+    .summary-item .val-name {
+        max-width: 140px;
+    }
+}
+
+@media (max-height: 720px) {
+    .onboarding-overlay {
+        padding: 8px 10px;
+    }
+    .onboarding-card {
+        padding: 16px 20px;
+        margin: 4px 0;
+    }
+    .step-header {
+        margin-bottom: 8px;
+    }
+    .step-badge {
+        margin-bottom: 4px;
+    }
+    .dynamic-orb-container {
+        margin: 2px 0 8px 0;
+        height: 65px;
+        width: 65px;
+    }
+    .dynamic-orb {
+        width: 58px;
+        height: 58px;
+    }
+    .orb-main-icon {
+        width: 26px;
+        height: 26px;
+    }
+    .setup-controls-box {
+        gap: 8px;
+        margin-bottom: 10px;
+    }
+    .ephemeral-test-box {
+        min-height: 36px;
+        margin-bottom: 10px;
+        padding: 6px 10px;
+    }
+}

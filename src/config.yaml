@@ -6,19 +6,32 @@ audio:
   chunk_duration_ms: 30       # Duración de ventana de VAD en ms
   frame_size: 512             # Muestras por ventana para Silero VAD (512 muestras = 32ms a 16kHz)
   ring_buffer_seconds: 5      # Capacidad del buffer circular de audio en segundos
+  mic_gain: 5.5               # Preamplificación digital de micrófono para voz suave
+  loopback_auto_gain: true    # AGC automático en loopback para videos de bajo volumen
 
 vad:
-  threshold: 0.35             # Umbral de probabilidad de voz de Silero VAD (bajado para señales débiles)
-  min_speech_duration_ms: 250 # Duración mínima de habla para considerar un bloque
-  min_silence_duration_ms: 400 # Duración de silencio necesaria para emitir chunk
+  threshold: 0.08             # Umbral de Silero VAD altamente sensible para voz suave
+  min_speech_duration_ms: 150 # Duración mínima de habla para considerar un bloque
+  min_silence_duration_ms: 380 # Duración de silencio necesaria para emitir chunk
   max_speech_duration_s: 30   # Máximo fragmento de voz acumulado antes de enviar a inferencia
   device: "cpu"               # Silero VAD debe ejecutarse estrictamente en CPU
 
 stt:
   model_size: "large-v3-turbo" # Modelo por defecto para equilibrio entre velocidad y precisión
   device: "cuda"              # Inferencia en GPU NVIDIA
-  compute_type: "int8_float16" # Cuantificación para reducir uso de VRAM a ~3.5 GB
+  compute_type: "int8_float16" # Cuantificación para reducir uso de VRAM
   language: "es"              # Idioma predeterminado (o null para autodetectar)
+  beam_size: 5
+  temperature: 0.0            # Inferencia determinista para eliminar alucinaciones aleatorias
+  no_speech_threshold: 0.40   # Umbral permisivo de descarte de no-voz
+  hallucination_silence_threshold: 0.60
+  min_confidence: -1.8        # Permitir palabras habladas con suavidad
+
+dashboard:
+  enabled: true
+  host: "127.0.0.1"
+  port: 9753                  # Puerto aislado
+  auto_open: true
 
 logging:
   level: "INFO"

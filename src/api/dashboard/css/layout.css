@@ -1,0 +1,746 @@
+/* 1. Header de Cristal Frosted */
+header {
+    position: relative;
+    z-index: 30;
+    background: var(--bg-glass-nav);
+    backdrop-filter: blur(24px) saturate(180%);
+    -webkit-backdrop-filter: blur(24px) saturate(180%);
+    border-bottom: 1px solid var(--border-glass);
+    padding: 12px 28px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.header-brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-shrink: 0;
+}
+
+.brand-icon-box {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    background: var(--accent-gradient);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: var(--accent-glow-shadow);
+    flex-shrink: 0;
+}
+
+.brand-icon-box svg {
+    width: 18px;
+    height: 18px;
+    stroke: #ffffff;
+    stroke-width: 2.2;
+    fill: none;
+}
+
+.brand-title {
+    font-size: 0.95rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: var(--text-primary);
+    white-space: nowrap;
+}
+
+.status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 10px;
+    border-radius: var(--radius-pill);
+    font-size: 0.72rem;
+    font-weight: 600;
+    background: var(--bg-glass-pill);
+    border: 1px solid var(--border-glass);
+    color: var(--text-secondary);
+    transition: all 0.3s var(--ease-spring);
+    white-space: nowrap;
+}
+
+.status-pill.live {
+    color: var(--state-emerald);
+    border-color: rgba(16, 185, 129, 0.3);
+    background: rgba(16, 185, 129, 0.08);
+}
+
+.status-pill.test {
+    color: var(--state-amber);
+    border-color: rgba(245, 158, 11, 0.35);
+    background: rgba(245, 158, 11, 0.1);
+}
+
+.pulse-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background-color: currentColor;
+    box-shadow: 0 0 8px currentColor;
+    animation: breathing 2s infinite ease-in-out;
+}
+
+@keyframes breathing {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.4; transform: scale(0.8); }
+}
+
+.header-tools {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.telemetry-chip {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.78rem;
+    font-family: var(--font-mono);
+    color: var(--text-secondary);
+    background: var(--bg-glass-pill);
+    border: 1px solid var(--border-glass);
+    padding: 4px 12px;
+    border-radius: var(--radius-pill);
+    white-space: nowrap;
+}
+
+.telemetry-chip span.val {
+    color: var(--text-primary);
+    font-weight: 600;
+}
+
+/* Botones Estilo Apple Tactile */
+.btn-apple {
+    background: var(--bg-glass-pill);
+    border: 1px solid var(--border-glass);
+    color: var(--text-primary);
+    padding: 7px 14px;
+    border-radius: var(--radius-pill);
+    font-family: var(--font-sans);
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    transition: all 0.2s var(--ease-spring);
+    backdrop-filter: blur(10px);
+    user-select: none;
+    white-space: nowrap;
+}
+
+.btn-apple:hover {
+    background: var(--bg-glass-pill-hover);
+    border-color: var(--border-glass-strong);
+    transform: translateY(-1px);
+}
+
+.btn-apple:active {
+    transform: scale(0.97);
+}
+
+.btn-apple.primary {
+    background: var(--accent-gradient);
+    border-color: transparent;
+    color: #ffffff;
+    box-shadow: var(--accent-glow-shadow);
+}
+
+.btn-apple.primary:hover {
+    opacity: 0.95;
+    box-shadow: 0 0 28px rgba(99, 102, 241, 0.4);
+}
+
+.btn-apple.warning-pill {
+    border-color: rgba(245, 158, 11, 0.3);
+    color: var(--state-amber);
+}
+
+.btn-apple.warning-pill.active {
+    background: var(--state-amber);
+    color: #000000;
+    border-color: var(--state-amber);
+    font-weight: 700;
+    box-shadow: var(--state-amber-glow);
+}
+
+.btn-apple svg {
+    width: 14px;
+    height: 14px;
+    stroke-width: 2.2;
+    stroke: currentColor;
+    fill: none;
+    flex-shrink: 0;
+}
+
+/* Tira de Estado Compacta (Dispositivos Activos + Medidores VU) */
+.studio-status-bar {
+    position: relative;
+    z-index: 25;
+    background: var(--bg-glass-card);
+    backdrop-filter: blur(20px);
+    border-bottom: 1px solid var(--border-glass);
+    padding: 8px 28px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.active-devices-summary {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.device-active-chip {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.76rem;
+    font-weight: 500;
+    color: var(--text-secondary);
+    background: var(--bg-glass-pill);
+    border: 1px solid var(--border-glass);
+    padding: 4px 12px;
+    border-radius: var(--radius-pill);
+    max-width: 100%;
+}
+
+.device-active-chip svg {
+    width: 13px;
+    height: 13px;
+    stroke: var(--text-tertiary);
+    fill: none;
+    stroke-width: 2;
+    flex-shrink: 0;
+}
+
+.device-active-chip span.label {
+    color: var(--text-tertiary);
+    font-size: 0.70rem;
+    text-transform: uppercase;
+    font-family: var(--font-mono);
+}
+
+.device-active-chip span.name {
+    color: var(--text-primary);
+    font-weight: 600;
+    max-width: 180px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* VU Meters Tesla Style */
+.meters-group {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.vu-capsule {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--bg-glass-pill);
+    border: 1px solid var(--border-glass);
+    padding: 4px 10px;
+    border-radius: var(--radius-pill);
+    transition: all 0.2s var(--ease-spring);
+    color: var(--text-primary);
+    font-family: inherit;
+}
+
+.vu-capsule.clickable {
+    cursor: pointer;
+    user-select: none;
+    outline: none;
+}
+
+.vu-capsule.clickable:hover {
+    background: var(--bg-glass-pill-hover);
+    border-color: var(--border-glass-strong);
+    transform: translateY(-1px);
+}
+
+.vu-capsule.clickable:active {
+    transform: scale(0.97);
+}
+
+.vu-capsule.muted {
+    border-color: rgba(244, 63, 94, 0.4);
+    background: rgba(244, 63, 94, 0.08);
+}
+
+.vu-capsule.muted .vu-icon {
+    stroke: var(--state-rose);
+}
+
+.vu-capsule.muted .vu-tag {
+    color: var(--state-rose);
+}
+
+.vu-capsule.muted .vu-fluid {
+    width: 0% !important;
+}
+
+.vu-icon {
+    width: 13px;
+    height: 13px;
+    stroke: var(--text-secondary);
+    fill: none;
+    flex-shrink: 0;
+    transition: stroke 0.2s;
+}
+
+.vu-tag {
+    font-size: 0.68rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    color: var(--text-tertiary);
+    font-family: var(--font-mono);
+}
+
+.vu-rail {
+    width: 56px;
+    height: 4px;
+    background: rgba(255, 255, 255, 0.08);
+    border-radius: 2px;
+    overflow: hidden;
+    position: relative;
+}
+
+[data-theme="light"] .vu-rail {
+    background: rgba(0, 0, 0, 0.08);
+}
+
+.vu-fluid {
+    height: 100%;
+    width: 0%;
+    background: var(--accent-gradient);
+    border-radius: 2px;
+    transition: width 0.08s ease-out;
+    box-shadow: 0 0 8px var(--accent-glow);
+}
+
+.status-glow-badge {
+    font-size: 0.65rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+    white-space: nowrap;
+}
+
+.status-glow-badge.ok {
+    color: var(--state-emerald);
+}
+
+.status-glow-badge.warn {
+    color: var(--state-amber);
+}
+
+.status-glow-badge.error {
+    color: var(--state-rose);
+}
+
+/* 3. Canvas de Lectura Principal (Minimalist Studio) */
+main {
+    position: relative;
+    z-index: 10;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    padding: 16px 28px;
+    overflow: hidden;
+    max-width: 980px;
+    width: 100%;
+    margin: 0 auto;
+}
+
+.action-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.search-glass {
+    position: relative;
+    flex: 1;
+    min-width: 200px;
+    max-width: 280px;
+}
+
+.search-glass svg {
+    position: absolute;
+    left: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 13px;
+    height: 13px;
+    stroke: var(--text-tertiary);
+    fill: none;
+    stroke-width: 2;
+    pointer-events: none;
+}
+
+.search-glass input {
+    width: 100%;
+    background: var(--bg-glass-pill);
+    border: 1px solid var(--border-glass);
+    color: var(--text-primary);
+    padding: 6px 12px 6px 30px;
+    border-radius: var(--radius-pill);
+    font-family: var(--font-sans);
+    font-size: 0.8rem;
+    outline: none;
+    transition: all 0.2s var(--ease-spring);
+}
+
+.search-glass input:focus {
+    background: var(--bg-glass-card);
+    border-color: var(--border-glass-active);
+    box-shadow: 0 0 12px rgba(99, 102, 241, 0.15);
+}
+
+.action-tools {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+/* Contenedor del Flujo de Transcripción */
+#stream-canvas {
+    flex: 1;
+    background: var(--bg-glass-card);
+    backdrop-filter: blur(28px) saturate(190%);
+    border: 1px solid var(--border-glass);
+    border-radius: var(--radius-lg);
+    padding: 24px 28px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    scroll-behavior: smooth;
+    box-shadow: var(--shadow-subtle);
+}
+
+/* Bloque de Párrafo Fluido (Apple Cards) */
+.paragraph-card {
+    background: var(--bg-glass-pill);
+    border: 1px solid var(--border-glass);
+    border-radius: var(--radius-md);
+    padding: 16px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    animation: cardEnter 0.3s var(--ease-spring) forwards;
+    transition: all 0.2s var(--ease-spring);
+    position: relative;
+}
+
+.paragraph-card:hover {
+    background: var(--bg-glass-card-hover);
+    border-color: var(--border-glass-strong);
+    box-shadow: var(--shadow-subtle);
+}
+
+.paragraph-card.test-card {
+    border-left: 3px solid var(--state-amber);
+    background: rgba(245, 158, 11, 0.03);
+}
+
+@keyframes cardEnter {
+    from { opacity: 0; transform: translateY(8px) scale(0.99); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.card-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 0.72rem;
+    color: var(--text-tertiary);
+}
+
+.meta-timestamp {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: var(--text-secondary);
+    background: var(--bg-glass-pill);
+    padding: 2px 8px;
+    border-radius: 6px;
+    border: 1px solid var(--border-glass);
+}
+
+.meta-test-badge {
+    font-size: 0.62rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--state-amber);
+    background: rgba(245, 158, 11, 0.12);
+    padding: 1px 6px;
+    border-radius: 4px;
+    margin-left: 8px;
+}
+
+.card-copy-btn {
+    background: transparent;
+    border: none;
+    color: var(--text-tertiary);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 0.72rem;
+    font-family: var(--font-sans);
+    padding: 3px 8px;
+    border-radius: 6px;
+    transition: all 0.2s var(--ease-spring);
+}
+
+.card-copy-btn:hover {
+    color: var(--text-primary);
+    background: var(--bg-glass-pill-hover);
+}
+
+.card-copy-btn svg {
+    width: 12px;
+    height: 12px;
+    stroke-width: 2;
+    stroke: currentColor;
+    fill: none;
+}
+
+.card-text {
+    font-size: 1.02rem;
+    line-height: 1.65;
+    color: var(--text-primary);
+    font-weight: 400;
+    word-break: break-word;
+}
+
+.token-append {
+    animation: glowToken 1.4s var(--ease-spring);
+}
+
+@keyframes glowToken {
+    0% { color: var(--accent-glow); text-shadow: 0 0 12px var(--accent-glow); }
+    100% { color: inherit; text-shadow: none; }
+}
+
+/* Estado Vacío Elegante */
+.canvas-empty {
+    margin: auto;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    color: var(--text-tertiary);
+    padding: 32px 16px;
+}
+
+.canvas-empty svg {
+    width: 38px;
+    height: 38px;
+    stroke: var(--text-tertiary);
+    stroke-width: 1.5;
+    fill: none;
+    opacity: 0.5;
+}
+
+.canvas-empty h3 {
+    font-size: 0.92rem;
+    font-weight: 600;
+    color: var(--text-secondary);
+}
+
+.canvas-empty p {
+    font-size: 0.78rem;
+    max-width: 300px;
+    line-height: 1.4;
+}
+
+/* Toast flotante estilo iOS */
+.toast-float {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: var(--bg-glass-card-hover);
+    backdrop-filter: blur(20px);
+    border: 1px solid var(--border-glass-strong);
+    color: var(--text-primary);
+    padding: 8px 18px;
+    border-radius: var(--radius-pill);
+    font-size: 0.80rem;
+    font-weight: 600;
+    box-shadow: var(--shadow-float);
+    opacity: 0;
+    pointer-events: none;
+    transition: all 0.3s var(--ease-spring);
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    max-width: 90vw;
+    text-align: center;
+}
+
+.toast-float.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+}
+
+footer {
+    background: var(--bg-glass-nav);
+    border-top: 1px solid var(--border-glass);
+    padding: 6px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 0.70rem;
+    color: var(--text-tertiary);
+    font-family: var(--font-mono);
+    gap: 8px;
+}
+
+#stream-canvas::-webkit-scrollbar {
+    width: 5px;
+}
+#stream-canvas::-webkit-scrollbar-track {
+    background: transparent;
+}
+#stream-canvas::-webkit-scrollbar-thumb {
+    background: var(--border-glass-strong);
+    border-radius: 4px;
+}
+
+/* ==========================================================================
+   RESPONSIVE DESIGN (Móviles, Tablets, Pantallas Pequeñas / Multimonitor)
+   ========================================================================== */
+
+@media (max-width: 860px) {
+    header {
+        padding: 10px 18px;
+    }
+    .studio-status-bar {
+        padding: 8px 18px;
+    }
+    main {
+        padding: 12px 18px;
+    }
+    #stream-canvas {
+        padding: 18px 20px;
+    }
+}
+
+@media (max-width: 680px) {
+    header {
+        padding: 10px 14px;
+        gap: 8px;
+    }
+    .header-brand {
+        gap: 8px;
+    }
+    .brand-title {
+        font-size: 0.88rem;
+    }
+    .header-tools {
+        gap: 6px;
+        width: 100%;
+        justify-content: space-between;
+    }
+    .telemetry-chip {
+        padding: 3px 8px;
+        font-size: 0.72rem;
+    }
+    .btn-apple {
+        padding: 6px 10px;
+        font-size: 0.74rem;
+    }
+
+    .studio-status-bar {
+        padding: 8px 14px;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 8px;
+    }
+    .active-devices-summary {
+        justify-content: space-between;
+        width: 100%;
+    }
+    .device-active-chip {
+        flex: 1;
+        min-width: 130px;
+        padding: 3px 8px;
+    }
+    .device-active-chip span.name {
+        max-width: 100px;
+    }
+    .meters-group {
+        justify-content: space-between;
+        width: 100%;
+    }
+    .vu-capsule {
+        flex: 1;
+        justify-content: space-between;
+    }
+    .vu-rail {
+        flex: 1;
+        max-width: 60px;
+    }
+
+    main {
+        padding: 10px 12px;
+    }
+    .action-bar {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 8px;
+    }
+    .search-glass {
+        max-width: 100%;
+    }
+    .action-tools {
+        justify-content: space-between;
+    }
+    .action-tools .btn-apple {
+        flex: 1;
+    }
+    #stream-canvas {
+        padding: 14px 14px;
+        border-radius: var(--radius-md);
+    }
+    .paragraph-card {
+        padding: 12px 14px;
+    }
+    .card-text {
+        font-size: 0.94rem;
+    }
+
+    footer {
+        flex-direction: column;
+        text-align: center;
+        gap: 4px;
+        padding: 8px 12px;
+    }
+}

@@ -1,31 +1,31 @@
 import asyncio
-import numpy as np
 import torch
+import numpy as np
 from src.utils.logger import setup_logger
 
 logger = setup_logger("VADFilter")
 
+
 class VADFilter:
     """
-    Filtro de Actividad de Voz basado en Silero VAD.
-    Regla estricta: Ejecución obligatoria en CPU.
+    Filtro de Detección de Actividad Vocal (VAD) basado en Silero VAD (CPU).
+    Elimina silencios y ruidos, segmentando solo los fragmentos con voz.
     """
 
     def __init__(
         self,
-        threshold: float = 0.5,
+        threshold: float = 0.08,
         sample_rate: int = 16000,
         frame_size: int = 512,
         max_speech_seconds: float = 30.0,
-        min_silence_duration_ms: int = 400
+        min_silence_duration_ms: int = 380
     ):
         self.threshold = threshold
         self.sample_rate = sample_rate
         self.frame_size = frame_size
         self.max_speech_samples = int(max_speech_seconds * sample_rate)
-        self.min_silence_frames = int((min_silence_duration_ms / 1000.0) * sample_rate / frame_size)
-        
-        # Cargar Silero VAD forzando CPU
+        self.min_silence_frames = max(4, int((min_silence_duration_ms / 1000.0) * sample_rate / frame_size))
+
         logger.info("Cargando Silero VAD en CPU...")
         self.model, _ = torch.hub.load(
             repo_or_dir="snakers4/silero-vad",
@@ -40,15 +40,22 @@ class VADFilter:
         self.audio_buffer = np.array([], dtype=np.float32)
         self.speech_chunks = []
         self.silence_counter = 0
+        self._frame_count = 0
+
+    def set_threshold(self, value: float) -> None:
+        """Actualiza dinámicamente el umbral de sensibilidad de Silero VAD en tiempo real."""
+        clamped = max(0.01, min(float(value), 0.95))
+        self.threshold = clamped
+        logger.info(f"Umbral VAD actualizado dinámicamente a: {self.threshold:.2f}")
 
     async def process_loop(self, input_queue: asyncio.Queue, stt_queue: asyncio.Queue) -> None:
         """Procesa continuamente el audio entrante, descartando silencio y agrupando voz."""
         logger.info("Filtro VAD iniciado en segundo plano.")
-        
+
         while True:
             audio_chunk = await input_queue.get()
             if audio_chunk is None:
-                break  # Señal de parada
+                break
 
             self.audio_buffer = np.concatenate((self.audio_buffer, audio_chunk))
 
@@ -57,36 +64,31 @@ class VADFilter:
                 frame = self.audio_buffer[:self.frame_size]
                 self.audio_buffer = self.audio_buffer[self.frame_size:]
 
-                # Ganancia adaptativa: amplificar señal débil para que Silero VAD funcione bien
                 rms = float(np.sqrt(np.mean(frame ** 2)))
-                if rms > 1e-6:  # Evitar división por cero en silencio total
-                    target_rms = 0.1  # RMS objetivo donde VAD funciona de forma óptima
-                    gain = min(target_rms / rms, 20.0)  # Ganancia máx x20 para no saturar
-                    frame_amplified = np.clip(frame * gain, -1.0, 1.0)
-                else:
-                    frame_amplified = frame
 
-                tensor_frame = torch.from_numpy(frame_amplified).unsqueeze(0).to("cpu")
+                tensor_frame = torch.from_numpy(frame).unsqueeze(0).to("cpu")
 
                 with torch.no_grad():
                     speech_prob = self.model(tensor_frame, self.sample_rate).item()
 
-                # Reporte periódico de nivel de audio y probabilidad VAD (cada ~5 segundos)
-                if not hasattr(self, "_frame_count"):
-                    self._frame_count = 0
                 self._frame_count += 1
+                if self._frame_count % 90 == 0:
+                    logger.info(f"Nivel de Audio (RMS): {rms:.4f} | VAD: {speech_prob:.2f} | Umbral: {self.threshold:.2f}")
 
-                if self._frame_count % 150 == 0:
-                    logger.info(f"Nivel de Audio (RMS): {rms:.4f} | Ganancia: {gain if rms > 1e-6 else 1.0:.1f}x | VAD: {speech_prob:.2f}")
+                # Yield cooperativo para no bloquear el bucle de eventos
+                await asyncio.sleep(0)
 
-                if speech_prob >= self.threshold:
+                # Detección combinada: probabilidad Silero VAD o energía RMS clara
+                is_speech = (speech_prob >= self.threshold) or (rms >= 0.006 and speech_prob >= 0.03)
+
+                if is_speech:
                     self.speech_chunks.append(frame)
                     self.silence_counter = 0
                 else:
                     if len(self.speech_chunks) > 0:
                         self.silence_counter += 1
-                        # Mantener un par de tramas de silencio para evitar cortes bruscos
-                        if self.silence_counter <= 3:
+                        # Preservar hasta 4 tramas de silencio para transiciones naturales
+                        if self.silence_counter <= 4:
                             self.speech_chunks.append(frame)
 
                 current_samples = sum(len(c) for c in self.speech_chunks)
@@ -99,8 +101,8 @@ class VADFilter:
                     self.speech_chunks.clear()
                     self.silence_counter = 0
 
-                    # Filtrar fragmentos demasiado cortos (< 0.3 segundos)
-                    if len(full_speech) >= int(0.3 * self.sample_rate):
+                    # Filtrar fragmentos demasiado cortos (< 0.2 segundos)
+                    if len(full_speech) >= int(0.20 * self.sample_rate):
                         await stt_queue.put(full_speech)
 
             input_queue.task_done()

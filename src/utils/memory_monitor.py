@@ -1,8 +1,10 @@
 import asyncio
 import pynvml
+from src.api.ipc import IPCSender
 from src.utils.logger import setup_logger
 
 logger = setup_logger("MemoryMonitor")
+
 
 class VRAMMonitor:
     """Monitor asíncrono para verificar el consumo de VRAM en tiempo real."""
@@ -11,6 +13,7 @@ class VRAMMonitor:
         self.interval = interval_seconds
         self._running = False
         self._initialized = False
+        self._ipc = IPCSender()
         
         try:
             pynvml.nvmlInit()
@@ -38,6 +41,12 @@ class VRAMMonitor:
                 percent = (info.used / info.total) * 100
                 
                 logger.info(f"VRAM Uso: {used_mb:.1f} MB / {total_mb:.1f} MB ({percent:.1f}%)")
+                self._ipc.send("vram", {
+                    "used_mb": round(used_mb, 1),
+                    "total_mb": round(total_mb, 1),
+                    "percent": round(percent, 1),
+                    "gpu": self.gpu_name
+                })
             except Exception as e:
                 logger.error(f"Error al leer estado de VRAM: {e}")
                 

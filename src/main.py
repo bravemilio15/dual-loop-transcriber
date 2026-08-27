@@ -1,18 +1,24 @@
 import asyncio
 import os
-import signal
+import subprocess
 import sys
+import time
+import urllib.request
+import webbrowser
 import yaml
 
 # Asegurar que el directorio raíz del proyecto esté en sys.path
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
+from src.api.ipc import IPCReceiverProtocol, _DEFAULT_IPC_HOST, _DEFAULT_CMD_PORT
 from src.audio import create_audio_capture
 from src.pipeline import VADFilter, STTEngine
+from src.utils.error_reporter import error_reporter
 from src.utils.logger import setup_logger
 from src.utils.memory_monitor import VRAMMonitor
 
 logger = setup_logger("Main")
+
 
 def load_config() -> dict:
     """Carga el archivo de configuración config.yaml."""
@@ -20,22 +26,100 @@ def load_config() -> dict:
     with open(config_path, "r", encoding="utf-8") as f:
         return yaml.safe_load(f)
 
+
+def _start_dashboard_process(host: str, port: int) -> subprocess.Popen | None:
+    """Inicia el servidor del dashboard como un subproceso independiente y aislado."""
+    try:
+        server_script = os.path.join(os.path.dirname(__file__), "api", "server.py")
+        proc = subprocess.Popen(
+            [sys.executable, server_script],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+
+        # Esperar hasta 2 segundos a que el endpoint de salud responda
+        health_url = f"http://{host}:{port}/health"
+        for _ in range(20):
+            try:
+                with urllib.request.urlopen(health_url, timeout=0.2) as resp:
+                    if resp.status == 200:
+                        logger.info(f"Dashboard Web activo en http://{host}:{port}")
+                        return proc
+            except Exception:
+                time.sleep(0.1)
+
+        return proc
+    except Exception as e:
+        logger.warning(f"No se pudo iniciar el proceso del dashboard web: {e}")
+        error_reporter.report("Main", e, {"stage": "dashboard_startup"})
+        return None
+
+
 async def main():
     config = load_config()
     audio_cfg = config["audio"]
     vad_cfg = config["vad"]
     stt_cfg = config["stt"]
+    dash_cfg = config.get("dashboard", {})
 
     logger.info("=== Inicializando Transcriptor Local Dual ===")
+
+    # 1. Iniciar servidor Dashboard Web en proceso separado
+    dashboard_proc = None
+    dash_enabled = dash_cfg.get("enabled", True)
+    dash_host = dash_cfg.get("host", "127.0.0.1")
+    dash_port = dash_cfg.get("port", 9753)
+
+    if dash_enabled:
+        dashboard_proc = _start_dashboard_process(dash_host, dash_port)
+        if dash_cfg.get("auto_open", True):
+            try:
+                webbrowser.open(f"http://{dash_host}:{dash_port}")
+            except Exception:
+                pass
 
     # Colas asíncronas para conectar Productor, Filtro y Consumidor
     audio_queue = asyncio.Queue(maxsize=100)
     stt_queue = asyncio.Queue(maxsize=20)
 
-    # 1. Productor: Captura de Audio
-    audio_capture = create_audio_capture(target_sample_rate=audio_cfg["sample_rate"])
+    # 2. Productor: Captura de Audio Multiplataforma
+    audio_capture = create_audio_capture(
+        target_sample_rate=audio_cfg["sample_rate"],
+        mic_gain=audio_cfg.get("mic_gain", 2.2)
+    )
 
-    # 2. Filtro: Silero VAD en CPU
+    # Canal de control UDP para recibir comandos del dashboard en caliente
+    async def handle_control_command(cmd_dict: dict):
+        cmd = cmd_dict.get("cmd")
+        data = cmd_dict.get("data", {})
+        if cmd == "set_devices":
+            mic = data.get("mic_id")
+            loopback = data.get("loopback_id")
+            logger.info(f"Aplicando cambio dinámico de dispositivos: Mic={mic}, Loopback={loopback}")
+            audio_capture.reconfigure_devices(mic_id=mic, loopback_id=loopback)
+        elif cmd == "set_mode":
+            mode = data.get("mode", "live")
+            stt_engine.set_test_mode(mode == "test")
+        elif cmd == "set_vad_threshold":
+            threshold = data.get("threshold", 0.15)
+            vad_filter.set_threshold(threshold)
+        elif cmd == "set_mute":
+            channel = data.get("channel")
+            muted = data.get("muted", False)
+            audio_capture.set_mute(channel, muted)
+
+    loop = asyncio.get_running_loop()
+    cmd_transport = None
+    try:
+        cmd_transport, _ = await loop.create_datagram_endpoint(
+            lambda: IPCReceiverProtocol(handle_control_command),
+            local_addr=(_DEFAULT_IPC_HOST, _DEFAULT_CMD_PORT)
+        )
+        logger.info(f"Canal de comandos de control activo en {_DEFAULT_IPC_HOST}:{_DEFAULT_CMD_PORT}")
+    except Exception as e:
+        logger.warning(f"No se pudo enlazar canal de comandos UDP: {e}")
+
+    # 3. Filtro: Silero VAD en CPU
     vad_filter = VADFilter(
         threshold=vad_cfg["threshold"],
         sample_rate=audio_cfg["sample_rate"],
@@ -44,16 +128,22 @@ async def main():
         min_silence_duration_ms=vad_cfg["min_silence_duration_ms"]
     )
 
-    # 3. Consumidor: Faster-Whisper en GPU
+    # 4. Consumidor: Faster-Whisper en GPU con TextCleaner e IPC
     stt_engine = STTEngine(
         model_size=stt_cfg["model_size"],
         device=stt_cfg["device"],
         compute_type=stt_cfg["compute_type"],
-        language=stt_cfg.get("language", "es")
+        language=stt_cfg.get("language", "es"),
+        beam_size=stt_cfg.get("beam_size", 5),
+        temperature=stt_cfg.get("temperature", 0.0),
+        no_speech_threshold=stt_cfg.get("no_speech_threshold", 0.40),
+        hallucination_silence_threshold=stt_cfg.get("hallucination_silence_threshold", 0.60),
+        min_confidence=stt_cfg.get("min_confidence", -1.8),
+        initial_prompt=None,
     )
 
-    # 4. Monitor de VRAM
-    vram_monitor = VRAMMonitor(interval_seconds=15.0)
+    # 5. Monitor de VRAM
+    vram_monitor = VRAMMonitor(interval_seconds=10.0)
 
     # Tareas asíncronas
     tasks = []
@@ -68,23 +158,42 @@ async def main():
         vram_task = asyncio.create_task(vram_monitor.start())
         tasks.extend([vad_task, stt_task, vram_task])
 
-        logger.info("🟢 Transcriptor en vivo activo. Presiona Ctrl+C para detener.")
+        logger.info("Transcriptor en vivo activo. Presiona Ctrl+C para detener.")
 
         # Mantener el bucle principal en ejecución
         await asyncio.Event().wait()
 
     except (KeyboardInterrupt, asyncio.CancelledError):
         logger.info("Deteniendo el sistema...")
+    except Exception as e:
+        logger.error(f"Fallo crítico en bucle principal: {e}")
+        error_reporter.report("Main", e, {"stage": "runtime_loop"})
     finally:
         audio_capture.stop()
         vram_monitor.stop()
-        
+
+        if cmd_transport:
+            cmd_transport.close()
+
         # Cancelar tareas asíncronas
         for t in tasks:
             t.cancel()
-        
+
         await asyncio.gather(*tasks, return_exceptions=True)
+
+        if stt_engine.writer:
+            stt_engine.writer.close()
+
+        # Finalizar proceso del dashboard web
+        if dashboard_proc:
+            try:
+                dashboard_proc.terminate()
+                dashboard_proc.wait(timeout=1.0)
+            except Exception:
+                pass
+
         logger.info("Sistema detenido limpiamente.")
+
 
 if __name__ == "__main__":
     try:

@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" content="#06070a">
+    <title>Dual Loop Transcriber — Studio</title>
+    
+    <!-- Tipografías Modernas Apple & Tesla UI -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+    
+    <!-- Hojas de Estilo Modulares -->
+    <link rel="stylesheet" href="/css/tokens.css">
+    <link rel="stylesheet" href="/css/layout.css">
+    <link rel="stylesheet" href="/css/onboarding.css">
+</head>
+<body>
+
+    <!-- ==========================================================================
+         A. Experiencia de Onboarding en 4 Pantallas (Setup Apple / Tesla)
+         ========================================================================== -->
+    <div id="onboarding-overlay" class="onboarding-overlay">
+        <div class="onboarding-card">
+            
+            <!-- Barra de Progreso Minimalista -->
+            <div class="step-indicator-bar">
+                <div id="dot-step-1" class="step-dot active"></div>
+                <div id="dot-step-2" class="step-dot"></div>
+                <div id="dot-step-3" class="step-dot"></div>
+            </div>
+
+            <!-- PANTALLA 1: Configuración de Micrófono -->
+            <div id="view-step-1" class="step-view active">
+                <div class="step-header">
+                    <span class="step-badge">Paso 1 de 2 • Entrada de Voz</span>
+                    <h2 class="step-title">Calibrar Micrófono</h2>
+                    <p class="step-desc">Selecciona tu micrófono y habla en tono normal para calibrar la detección de voz.</p>
+                </div>
+
+                <!-- Icono Central Dinámico con Estados de Color -->
+                <div class="dynamic-orb-container">
+                    <div id="mic-dynamic-orb" class="dynamic-orb state-error">
+                        <svg class="orb-main-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
+                            <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+                            <line x1="12" y1="19" x2="12" y2="22"/>
+                            <line x1="8" y1="22" x2="16" y2="22"/>
+                        </svg>
+                        <div id="mic-badge-icon" class="orb-badge-indicator">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Ondas de Audio Reactivas -->
+                <div id="mic-wave-bars" class="audio-waveform-bars">
+                    <div class="wave-bar"></div>
+                    <div class="wave-bar"></div>
+                    <div class="wave-bar"></div>
+                    <div class="wave-bar"></div>
+                    <div class="wave-bar"></div>
+                </div>
+
+                <!-- Controles de Configuración -->
+                <div class="setup-controls-box">
+                    <div class="setup-field">
+                        <label class="setup-label">Dispositivo de Micrófono</label>
+                        <div class="setup-select-wrap">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/></svg>
+                            <select id="setup-mic-select">
+                                <option value="">Cargando micrófonos...</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="setup-field">
+                        <div class="setup-label">
+                            <span>Sensibilidad de Voz</span>
+                            <span id="mic-slider-val" class="value-indicator">85%</span>
+                        </div>
+                        <input id="mic-sensitivity-slider" class="sensitivity-slider" type="range" min="0.03" max="0.30" step="0.01" value="0.08">
+                        <div class="slider-hints">
+                            <span>Voz Suave</span>
+                            <span>Estándar</span>
+                            <span>Ambiente Ruidoso</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Transcripción Efímera de Prueba -->
+                <div id="mic-speech-box" class="ephemeral-test-box">
+                    <span>Di algo para probar el micrófono en tiempo real...</span>
+                </div>
+
+                <!-- Botón Siguiente -->
+                <div class="onboarding-btn-row">
+                    <button id="mic-next-btn" class="btn-apple primary">
+                        <span>Continuar a Audio PC</span>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+                    </button>
+                </div>
+            </div>
+
+            <!-- PANTALLA 2: Configuración de Audio de la PC (Loopback) -->
+            <div id="view-step-2" class="step-view">
+                <div class="step-header">
+                    <span class="step-badge">Paso 2 de 2 • Audio Interno</span>
+                    <h2 class="step-title">Calibrar Audio de PC</h2>
+                    <p class="step-desc">Reproduce un video de YouTube o sonido en tu equipo para validar la captura interna.</p>
+                </div>
+
+                <!-- Icono de Altavoz Dinámico -->
+                <div class="dynamic-orb-container">
+                    <div id="loop-dynamic-orb" class="dynamic-orb state-error">
+                        <svg class="orb-main-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+                            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+                            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
+                        </svg>
+                        <div id="loop-badge-icon" class="orb-badge-indicator">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Ondas de Audio Reactivas Loopback -->
+                <div id="loop-wave-bars" class="audio-waveform-bars">
+                    <div class="wave-bar"></div>
+                    <div class="wave-bar"></div>
+                    <div class="wave-bar"></div>
+                    <div class="wave-bar"></div>
+                    <div class="wave-bar"></div>
+                </div>
+
+                <!-- Controles de Configuración -->
+                <div class="setup-controls-box">
+                    <div class="setup-field">
+                        <label class="setup-label">Monitor de Salida del Sistema</label>
+                        <div class="setup-select-wrap">
+                            <svg viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+                            <select id="setup-loop-select">
+                                <option value="">Cargando audio del sistema...</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="setup-field">
+                        <div class="setup-label">
+                            <span>Sensibilidad de Audio PC</span>
+                            <span id="loop-slider-val" class="value-indicator">85%</span>
+                        </div>
+                        <input id="loop-sensitivity-slider" class="sensitivity-slider" type="range" min="0.03" max="0.40" step="0.01" value="0.15">
+                        <div class="slider-hints">
+                            <span>Volumen Bajo</span>
+                            <span>Estándar</span>
+                            <span>Volumen Alto</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Transcripción Efímera de Prueba Loopback -->
+                <div id="loop-speech-box" class="ephemeral-test-box">
+                    <span>Reproduce un audio en la PC para comprobar la transcripción...</span>
+                </div>
+
+                <!-- Botones de Navegación -->
+                <div class="onboarding-btn-row">
+                    <button id="loop-back-btn" class="btn-apple">
+                        <svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
+                        <span>Atrás</span>
+                    </button>
+                    <button id="loop-next-btn" class="btn-apple primary">
+                        <span>Ver Resumen</span>
+                        <svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
+                    </button>
+                </div>
+            </div>
+
+            <!-- PANTALLA 3: Confirmación y Resumen -->
+            <div id="view-step-3" class="step-view">
+                <div class="confirm-icon-box">
+                    <svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+                </div>
+
+                <div class="step-header">
+                    <span class="step-badge" style="color:var(--state-emerald); background:rgba(16,185,129,0.12); border-color:rgba(16,185,129,0.3);">Configuración Completada</span>
+                    <h2 class="step-title">Todo Listo para Transcribir</h2>
+                    <p class="step-desc">Tus dispositivos han sido calibrados y sincronizados a 16 kHz con latencia ultrabaja.</p>
+                </div>
+
+                <div class="device-summary-card">
+                    <div class="summary-item">
+                        <div class="label-group">
+                            <svg viewBox="0 0 24 24"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/></svg>
+                            <span>Micrófono:</span>
+                        </div>
+                        <span id="confirm-mic-name" class="val-name">Predeterminado</span>
+                    </div>
+                    <div class="summary-item">
+                        <div class="label-group">
+                            <svg viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/></svg>
+                            <span>Audio PC:</span>
+                        </div>
+                        <span id="confirm-loop-name" class="val-name">Predeterminado</span>
+                    </div>
+                </div>
+
+                <div class="onboarding-btn-row">
+                    <button id="confirm-back-btn" class="btn-apple">
+                        <span>Atrás</span>
+                    </button>
+                    <button id="confirm-start-btn" class="btn-apple primary">
+                        <svg viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+                        <span>Iniciar Transcripción</span>
+                    </button>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+
+    <!-- ==========================================================================
+         B. Dashboard Principal (Pantalla 4 • Studio de Transcripción)
+         ========================================================================== -->
+    <header>
+        <div class="header-brand">
+            <div class="brand-icon-box">
+                <svg viewBox="0 0 24 24"><path d="M12 2v20M17 5v14M7 9v6M22 10v4M2 10v4"/></svg>
+            </div>
+            <span class="brand-title">Dual Loop Transcriber</span>
+            <div id="mode-status-pill" class="status-pill live">
+                <div class="pulse-dot"></div>
+                <span id="mode-status-text">Sesión en Vivo</span>
+            </div>
+        </div>
+
+        <div class="header-tools">
+            <div class="telemetry-chip">
+                <span>VRAM</span>
+                <span id="vram-val" class="val">-- MB</span>
+            </div>
+            <div class="telemetry-chip">
+                <span>Párrafos</span>
+                <span id="p-count-val" class="val">0</span>
+            </div>
+            
+            <button id="test-devices-header-btn" class="btn-apple">
+                <svg viewBox="0 0 24 24"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><circle cx="12" cy="12" r="10"/></svg>
+                <span>Probar Dispositivos</span>
+            </button>
+
+            <button id="test-mode-btn" class="btn-apple warning-pill">
+                <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polygon points="10 8 16 12 10 16 10 8"/></svg>
+                <span id="test-btn-text">Modo Prueba</span>
+            </button>
+
+            <button id="theme-btn" class="btn-apple">
+                <svg id="theme-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+                <span id="theme-text">Claro</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Barra de Estado Compacta (Dispositivos Activos + Medidores VU) -->
+    <div class="studio-status-bar">
+        <div class="active-devices-summary">
+            <div class="device-active-chip">
+                <svg viewBox="0 0 24 24"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/></svg>
+                <span class="label">Mic:</span>
+                <span id="active-mic-name" class="name">Predeterminado</span>
+            </div>
+
+            <div class="device-active-chip">
+                <svg viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+                <span class="label">PC:</span>
+                <span id="active-loop-name" class="name">Predeterminado</span>
+            </div>
+        </div>
+
+        <div class="meters-group">
+            <button id="mic-mute-btn" class="vu-capsule clickable" title="Clic para silenciar o activar Micrófono">
+                <svg id="mic-vu-icon" class="vu-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
+                    <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+                    <line x1="12" y1="19" x2="12" y2="22"/>
+                </svg>
+                <span class="vu-tag">MIC</span>
+                <div class="vu-rail"><div id="mic-fill" class="vu-fluid"></div></div>
+                <span id="mic-status-badge" class="status-glow-badge warn">Silencio</span>
+            </button>
+
+            <button id="loop-mute-btn" class="vu-capsule clickable" title="Clic para silenciar o activar Audio PC">
+                <svg id="loop-vu-icon" class="vu-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+                    <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+                    <path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
+                </svg>
+                <span class="vu-tag">PC</span>
+                <div class="vu-rail"><div id="loop-fill" class="vu-fluid"></div></div>
+                <span id="loop-status-badge" class="status-glow-badge ok">Activo</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- Canvas Principal de Transcripción -->
+    <main>
+        <div class="action-bar">
+            <div class="search-glass">
+                <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                <input id="search-input" type="text" placeholder="Buscar en la transcripción..." autocomplete="off">
+            </div>
+
+            <div class="action-tools">
+                <button id="copy-all-btn" class="btn-apple">
+                    <svg viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                    <span>Copiar Todo</span>
+                </button>
+                <button id="autoscroll-btn" class="btn-apple primary">
+                    <svg viewBox="0 0 24 24"><polyline points="7 13 12 18 17 13"/><polyline points="7 6 12 11 17 6"/></svg>
+                    <span id="autoscroll-text">Auto-Scroll: On</span>
+                </button>
+                <button id="clear-btn" class="btn-apple">
+                    <svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                    <span>Limpiar</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Flujo de Bloques de Transcripción -->
+        <div id="stream-canvas">
+            <div id="empty-state" class="canvas-empty">
+                <svg viewBox="0 0 24 24"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg>
+                <h3>Listo para capturar audio</h3>
+                <p>Las transcripciones de tu voz y del audio del sistema aparecerán aquí en párrafos continuos y ordenados.</p>
+            </div>
+        </div>
+    </main>
+
+    <!-- Toast Flotante -->
+    <div id="toast-float" class="toast-float">
+        <svg viewBox="0 0 24 24" style="width:14px;height:14px;stroke:var(--state-emerald);fill:none;stroke-width:2.5;"><polyline points="20 6 9 17 4 12"/></svg>
+        <span id="toast-msg">Mensaje</span>
+    </div>
+
+    <!-- Footer Minimalista -->
+    <footer>
+        <span>DUAL LOOP TRANSCRIBER • AUDIO ISOLATION CORE</span>
+        <span id="session-clock">Iniciando...</span>
+    </footer>
+
+    <!-- Módulos JavaScript Desacoplados -->
+    <script src="/js/ws.js"></script>
+    <script src="/js/theme.js"></script>
+    <script src="/js/devices.js"></script>
+    <script src="/js/stream.js"></script>
+    <script src="/js/onboarding.js"></script>
+</body>
+</html>

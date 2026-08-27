@@ -1,9 +1,7 @@
-from abc import ABC, abstractmethod
-import numpy as np
-import asyncio
-
-import numpy as np
 import math
+from abc import ABC, abstractmethod
+import asyncio
+import numpy as np
 from scipy.signal import resample_poly
 
 class BaseAudioCapture(ABC):
@@ -22,6 +20,17 @@ class BaseAudioCapture(ABC):
     def stop(self) -> None:
         """Detiene la captura de audio y libera los recursos del dispositivo."""
         pass
+
+    def reconfigure_devices(self, mic_id: str | int | None = None, loopback_id: str | int | None = None) -> None:
+        """Reconfigura dinámicamente los dispositivos de entrada/loopback en caliente."""
+        pass
+
+    @staticmethod
+    def _dispatch_to_queue(loop: asyncio.AbstractEventLoop | None, queue: asyncio.Queue | None, data: np.ndarray) -> None:
+        """Método helper threadsafe (DRY) para transferir bloques de audio al evento asíncrono."""
+        if data is not None and data.size > 0 and loop and loop.is_running() and queue:
+            asyncio.run_coroutine_threadsafe(queue.put(data), loop)
+
 
     @staticmethod
     def normalize_and_resample(

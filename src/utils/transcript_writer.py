@@ -4,7 +4,6 @@ from src.utils.logger import setup_logger
 
 logger = setup_logger("TranscriptWriter")
 
-# Carpeta donde se guardarán todas las transcripciones
 _TRANSCRIPCIONES_DIR = os.path.join(os.path.dirname(__file__), "..", "..", "transcripciones")
 
 
@@ -17,26 +16,46 @@ class TranscriptWriter:
     def __init__(self):
         os.makedirs(_TRANSCRIPCIONES_DIR, exist_ok=True)
         
-        # Seed única basada en el instante exacto de arranque de la sesión
         session_start = datetime.now()
         seed = session_start.strftime("%Y-%m-%d_%H-%M-%S")
         self.filepath = os.path.abspath(
             os.path.join(_TRANSCRIPCIONES_DIR, f"sesion_{seed}.md")
         )
 
-        # Escribir el encabezado del archivo una sola vez al iniciar
+        # Inicializar el archivo con encabezado
         with open(self.filepath, "w", encoding="utf-8") as f:
-            f.write(f"# Transcripción de Sesión\n\n")
+            f.write("# Transcripción de Sesión\n\n")
             f.write(f"**Inicio:** {session_start.strftime('%d/%m/%Y a las %H:%M:%S')}  \n")
             f.write(f"**Archivo:** `{os.path.basename(self.filepath)}`\n\n")
             f.write("---\n\n")
 
+        self._file = open(self.filepath, "a", encoding="utf-8", buffering=1)
         logger.info(f"Transcripción guardándose en: {self.filepath}")
 
-    def append(self, text: str) -> None:
-        """Añade un nuevo fragmento de texto al archivo de transcripción con su timestamp."""
-        timestamp = datetime.now().strftime("%H:%M:%S")
-        linea = f"**[{timestamp}]** {text}\n\n"
+    def append(self, text: str, timestamp_str: str | None = None) -> tuple[str, str]:
+        """
+        Añade un fragmento de texto al archivo de transcripción con timestamp.
+        Retorna (timestamp, texto).
+        """
+        ts = timestamp_str or datetime.now().strftime("%H:%M:%S")
+        linea = f"**[{ts}]** {text}\n\n"
 
-        with open(self.filepath, "a", encoding="utf-8") as f:
-            f.write(linea)
+        try:
+            self._file.write(linea)
+            self._file.flush()
+        except Exception as e:
+            logger.error(f"Error al escribir en archivo de transcripción: {e}")
+
+        return ts, text
+
+    def close(self) -> None:
+        """Cierra el manejador de archivo si está abierto."""
+        if hasattr(self, "_file") and self._file and not self._file.closed:
+            try:
+                self._file.flush()
+                self._file.close()
+            except Exception:
+                pass
+
+    def __del__(self):
+        self.close()

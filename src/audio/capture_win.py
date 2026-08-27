@@ -4,6 +4,7 @@ import time
 import numpy as np
 import pyaudiowpatch as pyaudio
 from src.audio.capture_base import BaseAudioCapture
+from src.audio.mixer import AudioMixer
 from src.utils.logger import setup_logger
 
 logger = setup_logger("CaptureWin")
@@ -184,17 +185,9 @@ class WindowsAudioCapture(BaseAudioCapture):
                     except Exception:
                         pass
 
-                # Mezclar loopback y micrófono sin atenuación de volumen
-                if norm_loopback.size > 0 and norm_mic.size > 0:
-                    min_len = min(len(norm_loopback), len(norm_mic))
-                    combined = np.clip(norm_loopback[:min_len] + norm_mic[:min_len], -1.0, 1.0)
-                elif norm_loopback.size > 0:
-                    combined = norm_loopback
-                else:
-                    combined = norm_mic
-
-                if combined.size > 0 and self.loop and self.loop.is_running():
-                    asyncio.run_coroutine_threadsafe(self.queue.put(combined), self.loop)
+                # Mezclar loopback y micrófono de forma limpia y segura (DRY / SRP)
+                combined = AudioMixer.mix_signals(norm_loopback, norm_mic)
+                self._dispatch_to_queue(self.loop, self.queue, combined)
 
         except Exception as e:
             logger.error(f"Fallo en el hilo de captura WASAPI: {e}")
