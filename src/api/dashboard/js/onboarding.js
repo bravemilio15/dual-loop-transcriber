@@ -288,6 +288,29 @@
         });
     }
 
+    // Botón de Cierre / Saltar Onboarding
+    const onboardingCloseBtn = document.getElementById("onboarding-close-btn");
+    if (onboardingCloseBtn) {
+        onboardingCloseBtn.addEventListener("click", async () => {
+            try {
+                await fetch("/api/mode", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ mode: "live" })
+                });
+            } catch (err) {}
+
+            try {
+                localStorage.setItem("dlt_onboarding_complete", "true");
+            } catch (e) {}
+
+            overlay.classList.add("hidden");
+            if (window.DLT_Stream) {
+                window.DLT_Stream.triggerToast("Sesión en Vivo activa");
+            }
+        });
+    }
+
     // Botón "Probar Dispositivos" en el Header del Dashboard
     if (testDevicesHeaderBtn) {
         testDevicesHeaderBtn.addEventListener("click", async () => {

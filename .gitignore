@@ -11,6 +11,9 @@ models/
 .cache/
 
 # Configuración local e IDEs
+.env
+.env.local
+*.env
 .vscode/
 .idea/
 *.log

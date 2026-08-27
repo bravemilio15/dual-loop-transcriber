@@ -6,26 +6,49 @@ audio:
   chunk_duration_ms: 30       # Duración de ventana de VAD en ms
   frame_size: 512             # Muestras por ventana para Silero VAD (512 muestras = 32ms a 16kHz)
   ring_buffer_seconds: 5      # Capacidad del buffer circular de audio en segundos
+  mic_enabled: true           # Si es false, opera en modo Loopback Puro (Zero-Mic Overhead)
   mic_gain: 5.5               # Preamplificación digital de micrófono para voz suave
   loopback_auto_gain: true    # AGC automático en loopback para videos de bajo volumen
+  high_pass_filter: true      # Filtro pasa-altas Butterworth 80 Hz en micrófono para eliminar ruidos mecánicos
 
 vad:
   threshold: 0.08             # Umbral de Silero VAD altamente sensible para voz suave
   min_speech_duration_ms: 150 # Duración mínima de habla para considerar un bloque
-  min_silence_duration_ms: 380 # Duración de silencio necesaria para emitir chunk
-  max_speech_duration_s: 30   # Máximo fragmento de voz acumulado antes de enviar a inferencia
+  min_silence_duration_ms: 800 # Duración de silencio necesaria para emitir chunk (oraciones completas)
+  pre_speech_duration_ms: 160 # Buffer acústico previo para no truncar consonantes iniciales
+  max_speech_duration_s: 25   # Fragmento de voz máximo acumulado antes de enviar a inferencia
   device: "cpu"               # Silero VAD debe ejecutarse estrictamente en CPU
 
+
 stt:
-  model_size: "large-v3-turbo" # Modelo por defecto para equilibrio entre velocidad y precisión
+  model_size: "large-v3"      # Modelo de máxima fidelidad fonética y bajo WER
   device: "cuda"              # Inferencia en GPU NVIDIA
-  compute_type: "int8_float16" # Cuantificación para reducir uso de VRAM
-  language: "es"              # Idioma predeterminado (o null para autodetectar)
-  beam_size: 5
-  temperature: 0.0            # Inferencia determinista para eliminar alucinaciones aleatorias
+  compute_type: "float16"     # Precisión completa FP16 (sin artefactos de cuantización)
+  language: "es"              # Idioma ("es", "en", o null para autodetectar)
+  beam_size: 10               # Búsqueda profunda en árbol de hipótesis
+  patience: 2.0               # Exploración exhaustiva de tokens antes de parada temprana
+  temperature: [0.0, 0.2, 0.4, 0.6, 0.8] # Fallback térmico determinista ante baja certeza
+  condition_on_previous_text: true # Coherencia semántica continua entre bloques
   no_speech_threshold: 0.40   # Umbral permisivo de descarte de no-voz
   hallucination_silence_threshold: 0.60
   min_confidence: -1.8        # Permitir palabras habladas con suavidad
+
+llm:
+  enabled: true               # Post-procesador sintáctico y gramatical en CPU
+  repo_id: "bartowski/Qwen2.5-3B-Instruct-GGUF"
+  filename: "Qwen2.5-3B-Instruct-Q4_K_M.gguf"
+  n_threads: 8                # Asignado a los P-cores del Intel i9-14900HX
+  n_ctx: 2048                 # Ventana de contexto para corrección
+  temperature: 0.0            # Inferencia determinista para corrección estricta
+
+diarizer:
+  enabled: true               # Identificación y clasificación de locutores en tiempo real
+  model: "speechbrain/spkrec-ecapa-voxceleb"
+  device: "cuda"              # Inferencia de embeddings en GPU (~100 MB VRAM)
+  compute_type: "float16"
+  cosine_threshold: 0.75      # Similitud coseno mínima para clasificar al mismo locutor
+  max_speakers: 10            # Capacidad máxima de locutores distintos en memoria
+
 
 dashboard:
   enabled: true
@@ -35,3 +58,4 @@ dashboard:
 
 logging:
   level: "INFO"
+

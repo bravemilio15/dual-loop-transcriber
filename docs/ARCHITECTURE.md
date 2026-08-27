@@ -4,14 +4,14 @@
 
 ---
 
-## Pipeline Asíncrono (Productor → Filtro → Consumidor)
+## Pipeline Asíncrono (Productor → Filtro → Consumidor → Post-Procesador)
 
 ```
-[Dispositivos de Audio] (WASAPI Loopback + Micrófono)
+[Dispositivos de Audio] (PipeWire / WASAPI Loopback + Micrófono)
          │
          ▼  audio crudo 16-bit PCM (48/96kHz)
 ┌─────────────────────────────────┐
-│  PRODUCTOR  capture_win.py      │  ← Hilo nativo (threading.Thread)
+│  PRODUCTOR  capture_*.py        │  ← Hilo nativo (threading.Thread)
 │  - Captura dual de audio        │
 │  - Resampling a 16kHz mono      │
 │  - Hot-swap de dispositivos     │
@@ -22,28 +22,30 @@
 │  FILTRO     vad_filter.py       │  ← asyncio task (CPU)
 │  - Silero VAD (CPU obligatorio) │
 │  - Ganancia adaptativa          │
-│  - Empaquetado de chunks ≤30s   │
+│  - Empaquetado chunks 8s-25s    │
 └─────────────────────────────────┘
          │ stt_queue (asyncio.Queue · np.ndarray float32)
          ▼
 ┌─────────────────────────────────┐
 │  CONSUMIDOR stt_engine.py       │  ← asyncio task + executor (GPU)
-│  - Faster-Whisper large-v3-turbo│
-│  - int8_float16 · ~1.8GB VRAM  │
+│  - Faster-Whisper large-v3      │
+│  - float16 · ~3.5-4.3 GB VRAM   │
+│  - beam_size: 10, patience: 2.0 │
 │  - 0 I/O a disco                │
 └─────────────────────────────────┘
-         │  (futuro) speaker_queue
+         │ texto crudo
          ▼
 ┌─────────────────────────────────┐
-│  DIARIZADOR  diarizer.py        │  ← asyncio task + executor (GPU/CPU)
-│  - PyAnnote o NeMo              │
-│  - Voice embeddings por chunk   │
-│  - Asignación de locutor        │
+│  POST-PROC  llm_postprocessor.py│  ← asyncio task + executor (CPU)
+│  - Qwen GGUF Q4_K_M             │
+│  - llama-cpp-python (P-cores)   │
+│  - Corrección orto-gramatical   │
+│  - 0 MB VRAM / ~3 GB RAM        │
 └─────────────────────────────────┘
-         │ texto + etiqueta de locutor
+         │ texto corregido
          ▼
 ┌─────────────────────────────────┐
-│  SALIDA  transcript_writer.py   │  ← asyncio task (I/O disc: sólo aquí)
+│  SALIDA  transcript_writer.py   │  ← asyncio task (I/O disco: sólo aquí)
 │  - Escritura atómica en .md     │
 │  - Seed única por sesión        │
 └─────────────────────────────────┘
@@ -70,10 +72,21 @@
 | Módulo | Dispositivo | VRAM Permitida |
 |--------|-------------|----------------|
 | Silero VAD | **CPU obligatorio** | 0 MB |
-| Faster-Whisper large-v3-turbo | GPU (CUDA) | ~1.8 GB |
-| Diarizador (PyAnnote/NeMo) | GPU (FP16) | ≤1.5 GB |
-| **Total reservado para el sistema** | — | **≤4.5 GB** |
-| **Margen de seguridad libre** | — | ≥3.5 GB |
+| Faster-Whisper large-v3 | GPU (CUDA FP16) | ~3.5 – 4.3 GB |
+| Diarizador futuro (PyAnnote/NeMo) | GPU (FP16) | ≤1.5 GB |
+| **Total reservado para el sistema** | — | **≤5.8 GB** |
+| **Margen de seguridad libre** | — | ≥2.0 GB |
+
+### RAM del Sistema (32 GB · Intel Core i9-14900HX)
+
+| Módulo | Dispositivo | RAM Estimada |
+|--------|-------------|--------------|
+| Silero VAD | CPU | ~150 MB |
+| Faster-Whisper (host side) | CPU | ~200 MB |
+| LLM PostProcessor (Qwen GGUF) | CPU (8 P-cores) | ~3.0 GB |
+| OS + Dashboard + buffers | CPU | ~4.0 GB |
+| **Total activo estimado** | — | **~7.5 GB** |
+| **Margen de seguridad libre** | — | ≥24 GB |
 
 ### Reglas Estrictas de Señal de Audio
 
@@ -86,3 +99,4 @@
 - El audio **jamás** se escribe en disco como `.wav` o archivo temporal.
 - Se trabaja exclusivamente con `numpy.ndarray` (`float32`) en memoria RAM.
 - El único punto de escritura en disco permitido es `TranscriptWriter`.
+

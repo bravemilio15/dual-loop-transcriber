@@ -8,6 +8,10 @@ from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
+from dotenv import load_dotenv
+
+load_dotenv()
+
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")))
 
 from src.api.ipc import IPCReceiverProtocol, IPCCommandSender, _DEFAULT_IPC_HOST, _DEFAULT_IPC_PORT
@@ -34,13 +38,24 @@ class ModeSelectionRequest(BaseModel):
     mode: str  # "live" o "test"
 
 
+class LanguageSelectionRequest(BaseModel):
+    language: str | None = "es"  # "es", "en", o None / "auto"
+
+
 class VADThresholdRequest(BaseModel):
     threshold: float
+
 
 
 class MuteRequest(BaseModel):
     channel: str  # "mic" o "loopback"
     muted: bool
+
+
+class SpeakerRenameRequest(BaseModel):
+    speaker_id: str
+    alias: str
+
 
 
 class ConnectionManager:
@@ -162,8 +177,17 @@ async def set_operating_mode(req: ModeSelectionRequest):
     return JSONResponse(content={"status": "success", "mode": req.mode})
 
 
+@app.post("/api/language")
+async def set_transcription_language(req: LanguageSelectionRequest):
+    """Configura el idioma de transcripción en caliente ('es', 'en', o 'auto')."""
+    cmd_sender.send_command("set_language", {"language": req.language})
+    logger.info(f"Idioma de transcripción solicitado: {req.language}")
+    return JSONResponse(content={"status": "success", "language": req.language})
+
+
 @app.post("/api/vad/threshold")
 async def set_vad_threshold(req: VADThresholdRequest):
+
     """Ajusta dinámicamente el umbral de sensibilidad de Silero VAD en tiempo real."""
     cmd_sender.send_command("set_vad_threshold", {"threshold": req.threshold})
     logger.info(f"Comando de umbral VAD enviado: {req.threshold:.2f}")
@@ -176,6 +200,15 @@ async def set_device_mute(req: MuteRequest):
     cmd_sender.send_command("set_mute", {"channel": req.channel, "muted": req.muted})
     logger.info(f"Comando de mute enviado: Canal={req.channel}, Silenciado={req.muted}")
     return JSONResponse(content={"status": "success", "channel": req.channel, "muted": req.muted})
+
+
+@app.post("/api/speaker/rename")
+async def rename_speaker(req: SpeakerRenameRequest):
+    """Renombra un locutor asignándole un alias personalizado en caliente."""
+    cmd_sender.send_command("rename_speaker", {"speaker_id": req.speaker_id, "alias": req.alias})
+    logger.info(f"Comando de renombramiento de locutor enviado: '{req.speaker_id}' -> '{req.alias}'")
+    return JSONResponse(content={"status": "success", "speaker_id": req.speaker_id, "alias": req.alias})
+
 
 
 @app.websocket("/ws")

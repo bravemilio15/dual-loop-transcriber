@@ -6,6 +6,7 @@ import time
 import numpy as np
 from src.api.ipc import IPCSender
 from src.audio.capture_base import BaseAudioCapture
+from src.audio.dsp import HighPassFilter
 from src.audio.mixer import AudioMixer
 from src.utils.logger import setup_logger
 
@@ -55,9 +56,19 @@ class LinuxAudioCapture(BaseAudioCapture):
     Garantiza continuidad acústica estricta de 16 kHz para Silero VAD y Faster-Whisper.
     """
 
-    def __init__(self, target_sample_rate: int = 16000, mic_gain: float = 2.2):
+    def __init__(
+        self,
+        target_sample_rate: int = 16000,
+        mic_gain: float = 2.2,
+        mic_enabled: bool = True,
+        high_pass_filter: bool = True,
+    ):
         super().__init__(target_sample_rate=target_sample_rate)
         self.mic_gain = mic_gain
+        self.mic_enabled = mic_enabled
+        self.high_pass_filter = high_pass_filter
+        self.hpf = HighPassFilter(cutoff=80.0, sample_rate=target_sample_rate) if high_pass_filter else None
+
         self.loop = None
         self.queue = None
         self._ipc = IPCSender()
@@ -96,7 +107,10 @@ class LinuxAudioCapture(BaseAudioCapture):
         self.loop = asyncio.get_running_loop()
         self.is_running = True
         self._start_capture_threads()
-        logger.info("Captura de audio en Linux (PipeWire/PulseAudio) iniciada con sincronización continua.")
+        logger.info(
+            f"Captura de audio Linux iniciada (Mic: {'Habilitado' if self.mic_enabled else 'Deshabilitado - Loopback Puro'}, "
+            f"HPF 80Hz: {'Activo' if self.high_pass_filter else 'Inactivo'})."
+        )
 
     def reconfigure_devices(self, mic_id: str | None = None, loopback_id: str | None = None) -> None:
         """Reconfigura en caliente los dispositivos seleccionados de forma segura."""
@@ -130,7 +144,7 @@ class LinuxAudioCapture(BaseAudioCapture):
         loop_source = self._loopback_id or _get_default_linux_sink_monitor()
 
         # 1. Hilo Lector de Micrófono
-        if mic_source and mic_source != "disabled":
+        if self.mic_enabled and mic_source and mic_source != "disabled":
             try:
                 self._mic_proc = subprocess.Popen(
                     [
@@ -156,13 +170,14 @@ class LinuxAudioCapture(BaseAudioCapture):
             except Exception as e:
                 logger.warning(f"No se pudo iniciar stream de micrófono: {e}")
         else:
-            logger.info("Micrófono deshabilitado o no configurado.")
+            logger.info("Micrófono deshabilitado (Zero-Mic / Loopback Puro activo).")
 
         # 2. Hilo Lector de Loopback (Audio del Sistema)
         if loop_source and loop_source != "disabled":
             try:
                 self._loop_proc = subprocess.Popen(
                     [
+
                         "parec",
                         "-d", str(loop_source),
                         "--raw",
@@ -239,8 +254,12 @@ class LinuxAudioCapture(BaseAudioCapture):
                 if not data:
                     break
                 arr = np.frombuffer(data, dtype=np.int16).astype(np.float32) / 32768.0
-                if label == "Mic" and self.mic_gain > 1.0:
-                    arr = np.tanh(arr * self.mic_gain).astype(np.float32)
+                if label == "Mic":
+                    if self.hpf is not None:
+                        arr = self.hpf.process(arr)
+                    if self.mic_gain > 1.0:
+                        arr = np.tanh(arr * self.mic_gain).astype(np.float32)
+
 
                 # Si la cola está llena, descartar la más antigua para mantener baja latencia
                 if out_queue.full():

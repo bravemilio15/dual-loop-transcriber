@@ -157,11 +157,12 @@
         });
     }
 
-    // Fusión Continua y Párrafos Completos
-    function appendStreamChunk(timestamp, rawText) {
+    // Fusión Continua y Párrafos Completos con Soporte de Locutores
+    function appendStreamChunk(timestamp, rawText, speaker) {
         if (!streamCanvas) return;
         const clean = (rawText || "").trim();
         if (!clean) return;
+        const cleanSpeaker = (speaker || "").trim();
 
         if (emptyState && emptyState.parentNode) {
             emptyState.style.display = "none";
@@ -171,9 +172,10 @@
         const delta = now - lastTimestampMs;
         lastTimestampMs = now;
 
-        // Si la tarjeta previa sigue en la ventana de 12 segundos y no supera 950 caracteres, se une
+        // Si la tarjeta previa sigue en la ventana de 12 segundos, es del MISMO locutor y no supera 950 caracteres, se une
         if (
             currentParagraphCard &&
+            currentParagraphCard.speaker === cleanSpeaker &&
             delta <= MERGE_WINDOW_MS &&
             currentParagraphCard.textEl.textContent.length < MAX_PARAGRAPH_CHARS
         ) {
@@ -205,6 +207,13 @@
             timeBadge.textContent = timestamp;
             metaLeft.appendChild(timeBadge);
 
+            if (cleanSpeaker) {
+                const speakerBadge = document.createElement("span");
+                speakerBadge.className = "meta-speaker-badge";
+                speakerBadge.textContent = cleanSpeaker;
+                metaLeft.appendChild(speakerBadge);
+            }
+
             const copyBtn = document.createElement("button");
             copyBtn.className = "card-copy-btn";
             copyBtn.innerHTML = '<svg viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg> Copiar';
@@ -214,7 +223,8 @@
             textEl.textContent = clean;
 
             copyBtn.onclick = () => {
-                navigator.clipboard.writeText(textEl.textContent.trim());
+                const spkPrefix = cleanSpeaker ? `[${cleanSpeaker}] ` : "";
+                navigator.clipboard.writeText(spkPrefix + textEl.textContent.trim());
                 triggerToast("Párrafo copiado");
             };
 
@@ -231,7 +241,8 @@
             currentParagraphCard = {
                 cardEl: card,
                 textEl: textEl,
-                timeBadge: timeBadge
+                timeBadge: timeBadge,
+                speaker: cleanSpeaker
             };
         }
 
@@ -260,9 +271,16 @@
 
     // Suscripción al bus WebSocket
     if (window.DLT_WS) {
-        // Solo las transcripciones de sesión real van al canvas de transcripciones
         window.DLT_WS.on("transcript", (data) => {
-            appendStreamChunk(data.timestamp, data.text);
+            if (data) {
+                appendStreamChunk(data.timestamp, data.text, data.speaker);
+            }
+        });
+
+        window.DLT_WS.on("test_transcript", (data) => {
+            if (data) {
+                appendStreamChunk(data.timestamp, data.text, data.speaker);
+            }
         });
 
         window.DLT_WS.on("vram", (data) => {

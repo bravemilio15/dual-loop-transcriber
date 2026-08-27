@@ -58,13 +58,41 @@
     box-shadow: var(--shadow-float);
     width: 100%;
     max-width: 560px;
-    margin: auto 0;
-    padding: 32px 36px;
+    padding: 32px 32px 28px 32px;
     display: flex;
     flex-direction: column;
     align-items: center;
     text-align: center;
-    box-sizing: border-box;
+    margin: auto;
+}
+
+.onboarding-close-btn {
+    position: absolute;
+    top: 18px;
+    right: 18px;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background: var(--bg-glass-pill);
+    border: 1px solid var(--border-glass);
+    color: var(--text-secondary);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    z-index: 20;
+    transition: all 0.2s var(--ease-spring);
+}
+
+.onboarding-close-btn:hover {
+    background: var(--bg-glass-pill-hover);
+    color: var(--text-primary);
+    transform: scale(1.08);
+}
+
+.onboarding-close-btn svg {
+    width: 16px;
+    height: 16px;
 }
 
 /* Indicador de Pasos Tipo Píldora (Apple Style) */

@@ -48,6 +48,16 @@ class TranscriptWriter:
 
         return ts, text
 
+    def append_raw(self, formatted_line: str) -> None:
+        """
+        Escribe una línea ya estructurada y formateada (ej. con locutor y timestamp) directamente al archivo.
+        """
+        try:
+            self._file.write(f"{formatted_line}\n\n")
+            self._file.flush()
+        except Exception as e:
+            logger.error(f"Error al escribir línea raw en archivo de transcripción: {e}")
+
     def close(self) -> None:
         """Cierra el manejador de archivo si está abierto."""
         if hasattr(self, "_file") and self._file and not self._file.closed:

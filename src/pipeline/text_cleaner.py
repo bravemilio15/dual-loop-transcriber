@@ -8,15 +8,23 @@ class TextCleaner:
     """
 
     _HALLUCINATION_PATTERNS = [
-        r"(?i)^gracias por ver el video\.?$",
-        r"(?i)^gracias por ver\.?$",
-        r"(?i)^suscr[ií]bete al canal\.?$",
-        r"(?i)^suscr[ií]bete y dale like\.?$",
-        r"(?i)^subt[ií]tulos por .*$",
-        r"(?i)^transcripci[oó]n clara .*$",
-        r"(?i)^todos los derechos reservados\.?$",
-        r"(?i)^hasta la pr[oó]xima\.?$",
-        r"(?i)^nos vemos en el pr[oó]ximo video\.?$",
+        r"(?i)\bgracias por ver( el v[ií]deo| el video)?\b",
+        r"(?i)\bsuscr[ií]bete( al canal| y dale like| a mi canal)?\b",
+        r"(?i)\bno olvides suscribirte\b",
+        r"(?i)\bdale like y suscr[ií]bete\b",
+        r"(?i)\bsubt[ií]tulos por\b",
+        r"(?i)\btranscripci[oó]n por\b",
+        r"(?i)\btranscripci[oó]n realizada por\b",
+        r"(?i)\bcomunidad de youtube\b",
+        r"(?i)\btodos los derechos reservados\b",
+        r"(?i)\bhasta la pr[oó]xima\b",
+        r"(?i)\bnos vemos en el pr[oó]ximo v[ií]deo\b",
+        r"(?i)\bnos vemos en el pr[oó]ximo video\b",
+        r"(?i)\bthanks for watching\b",
+        r"(?i)\bsubscribe to the channel\b",
+        r"(?i)\bplease like and subscribe\b",
+        r"(?i)\bsee you in the next video\b",
+        r"(?i)\bamara\.org\b",
         r"^[\s.,;:!?\-_—–'\"()\[\]]+$"
     ]
 
@@ -63,6 +71,13 @@ class TextCleaner:
         if self._is_hallucination(cleaned):
             return ""
 
+        # Eliminar fragmentos de alucinaciones residuales embebidas
+        for pattern in self._HALLUCINATION_PATTERNS[:-1]:
+            cleaned = re.sub(pattern, "", cleaned).strip()
+
+        if not cleaned:
+            return ""
+
         # 1. Deduplicar frases o palabras repetidas consecutivamente
         cleaned = self._remove_consecutive_duplicates(cleaned)
 
@@ -79,12 +94,13 @@ class TextCleaner:
         return cleaned
 
     def _is_hallucination(self, text: str) -> bool:
-        """Verifica si el texto coincide con alguna alucinación típica de silencio."""
+        """Verifica si el texto contiene alguna alucinación típica de silencio."""
         cleaned = text.strip()
         for pattern in self._HALLUCINATION_PATTERNS:
-            if re.match(pattern, cleaned):
+            if re.search(pattern, cleaned):
                 return True
         return False
+
 
     @staticmethod
     def _remove_consecutive_duplicates(text: str) -> str:
